@@ -12,6 +12,13 @@
 - Thành viên 2: Nguyễn Hồng Anh MSSV: N25DCAT065
 - Thành viên 3: Nguyễn Mạnh Duy MSSV: N25DCAT074
 - Thành viên 4: Phạm Phương Huy MSSV: N25DCAT081
+
+| Thành viên | Phụ trách |
+| --- | --- |
+|  Lê Nguyên Bảo | Backend Django, CSDL 8 bảng, Transaction mượn/trả, Seed data, quản lý GitHub |
+|  Nguyễn Hồng Anh | Báo cáo Chương 17 (B+-Tree, Index...), ERD, Chuẩn hóa, Slide thuyết trình |
+|  Nguyễn Mạnh Duy | Giao diện HTML/CSS, Demo B+-Tree tương tác, Dashboard |
+|  Phạm Phương Huy | SQL nâng cao, Views/Triggers, Kiểm thử, Tài liệu testing |
  
 ## 4. Công nghệ sử dụng
 - **Hệ quản trị CSDL chính:** MySQL 8.0 (`ENGINE=InnoDB`, `utf8mb4`), hỗ trợ chế độ dự phòng SQLite3 (`DB_ENGINE=sqlite`) khi chạy thử nhanh không cần cấu hình MySQL.
