@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}Báo cáo Thống kê — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Tổng hợp SQL • JOIN, GROUP BY &amp; Aggregate</div>
+        <h1 class="page-title">Báo cáo Thống kê Thư viện</h1>
+        <p class="page-subtitle">Phân tích lưu thông sách theo thể loại, khoa đào tạo, đầu sách nổi bật và danh sách quá hạn tính đến {{ today|date:"d/m/Y" }}.</p>
+    </div>
+    <div class="page-actions no-print">
+        <button type="button" class="btn-lib btn-lib-secondary btn-lib-sm" onclick="window.print()">In báo cáo</button>
+    </div>
+</div>
+
+<section class="kpi-grid kpi-grid-4">
+    <div class="kpi-tile kpi-featured">
+        <div class="kpi-label">Tổng lượt mượn bản sao</div>
+        <div class="kpi-value">{{ report_kpis.total_loan_items|intdot }}</div>
+        <div class="kpi-foot">{{ report_kpis.active_items }} cuốn hiện chưa trả</div>
+    </div>
+    <div class="kpi-tile {% if report_kpis.overdue_count > 0 %}kpi-alert{% endif %}">
+        <div class="kpi-label">Bản sao đang quá hạn</div>
+        <div class="kpi-value val-danger">{{ report_kpis.overdue_count|intdot }}</div>
+        <div class="kpi-foot">Cần gửi nhắc hạn độc giả</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-label">Tiền phạt đã thu</div>
+        <div class="kpi-value">{{ report_kpis.total_fines_collected|vnd }}</div>
+        <div class="kpi-foot">Tổng SUM(tien_phat)</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-label">Phạt dự kiến quá hạn</div>
+        <div class="kpi-value val-brass">{{ report_kpis.estimated_overdue_fines|vnd }}</div>
+        <div class="kpi-foot">Ước tính tại {{ today|date:"d/m/Y" }}</div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="surface-card h-100">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Thống kê theo Thể loại</h2>
+                <span class="mono-tag">JOIN + GROUP BY</span>
+            </div>
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Thể loại</th>
+                            <th class="col-num">Đầu sách</th>
+                            <th class="col-num">Bản sao</th>
+                            <th class="col-num">Lượt mượn</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in by_category %}
+                        <tr>
+                            <td>
+                                <span class="fw-semibold d-block">{{ row.ten_the_loai }}</span>
+                                <div class="bar-track mt-1" style="height: 5px; max-width: 180px;">
+                                    <div class="bar-fill tone-success" style="width: {{ row.luot_muon|pct:max_cat_loans }}%;"></div>
+                                </div>
+                            </td>
+                            <td class="col-num">{{ row.so_dau_sach|intdot }}</td>
+                            <td class="col-num">{{ row.so_ban_sao|intdot }}</td>
+                            <td class="col-num fw-bold">{{ row.luot_muon|intdot }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="surface-card h-100">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Thống kê theo Khoa</h2>
+                <span class="mono-tag">COUNT + SUM</span>
+            </div>
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Khoa</th>
+                            <th class="col-num">Độc giả</th>
+                            <th class="col-num">Phiếu mượn</th>
+                            <th class="col-num">Tổng phạt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in by_department %}
+                        <tr>
+                            <td>
+                                <span class="fw-semibold d-block">{{ row.ten_khoa }}</span>
+                                <div class="bar-track mt-1" style="height: 5px; max-width: 180px;">
+                                    <div class="bar-fill tone-amber" style="width: {{ row.so_phieu_muon|pct:max_dept_loans }}%;"></div>
+                                </div>
+                            </td>
+                            <td class="col-num">{{ row.so_doc_gia|intdot }}</td>
+                            <td class="col-num fw-semibold">{{ row.so_phieu_muon|intdot }}</td>
+                            <td class="col-num">{{ row.tong_phat|vnd }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="surface-card h-100">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Top Đầu sách được mượn nhiều</h2>
+            </div>
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Đầu sách</th>
+                            <th>Thể loại</th>
+                            <th class="col-num">Lượt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for b in top_books %}
+                        <tr>
+                            <td><a href="{% url 'book_detail' b.pk %}" class="cell-title" style="font-size: 0.88rem;">{{ b.tieu_de }}</a></td>
+                            <td class="small text-muted">{{ b.the_loai.ten_the_loai }}</td>
+                            <td class="col-num"><span class="mono-tag">{{ b.luot_muon }}</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="3" class="text-center text-muted py-4">Chưa phát sinh lượt mượn nào.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-7">
+        <section class="surface-card h-100" style="{% if overdue_items %}border-color: rgba(209, 58, 50, 0.38);{% endif %}">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title" {% if overdue_items %}style="color: var(--status-danger-ink);"{% endif %}>
+                    Danh sách Bản sao đang quá hạn chưa trả
+                </h2>
+                <span class="status-pill {% if overdue_items %}tone-danger{% else %}tone-success{% endif %}">
+                    {{ overdue_items|length }} cuốn
+                </span>
+            </div>
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Mã vạch / Sách</th>
+                            <th>Độc giả</th>
+                            <th>Hạn trả</th>
+                            <th class="col-num">Phạt dự kiến</th>
+                            <th class="col-actions no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in overdue_items %}
+                        {% with late=item.phieu_muon.han_tra|days_overdue:today %}
+                        <tr>
+                            <td>
+                                <span class="mono-tag">{{ item.ban_sao.ma_vach }}</span>
+                                <span class="cell-sub">{{ item.ban_sao.dau_sach.tieu_de|truncatechars:42 }}</span>
+                            </td>
+                            <td>
+                                <span class="fw-semibold d-block">{{ item.phieu_muon.doc_gia.ho_ten }}</span>
+                                <span class="cell-sub">{{ item.phieu_muon.doc_gia.ma_so_the }}</span>
+                            </td>
+                            <td class="tabular-nums" style="color: var(--status-danger-ink);">
+                                <strong>{{ item.phieu_muon.han_tra|date:"d/m/Y" }}</strong>
+                                <span class="cell-sub" style="color: var(--status-danger-ink);">Trễ {{ late }} ngày</span>
+                            </td>
+                            <td class="col-num fw-semibold" style="color: var(--status-danger-ink);">
+                                {{ late|mul:5000|vnd }}
+                            </td>
+                            <td class="col-actions no-print">
+                                <a href="{% url 'loan_detail' item.phieu_muon_id %}" class="btn-lib btn-lib-danger btn-lib-xs">Xử lý</a>
+                            </td>
+                        </tr>
+                        {% endwith %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state py-4">
+                                    <div class="empty-state-title">Không có sách quá hạn</div>
+                                    <div class="empty-state-desc">Tất cả độc giả hiện đang trả sách đúng thời hạn.</div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

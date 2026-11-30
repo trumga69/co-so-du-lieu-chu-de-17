@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}Tổng quan — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Bảng điều hành thủ thư • {{ today|date:"d/m/Y" }}</div>
+        <h1 class="page-title">Tổng quan Hệ thống Thư viện</h1>
+        <p class="page-subtitle">Theo dõi tình trạng kho sách vật lý, lưu thông phiếu mượn và các cảnh báo quá hạn theo thời gian thực.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'loan_create' %}" class="btn-lib btn-lib-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Lập phiếu mượn
+        </a>
+        <a href="{% url 'book_create' %}" class="btn-lib btn-lib-secondary">+ Thêm đầu sách</a>
+        <a href="{% url 'chapter17_demo' %}" class="btn-lib btn-lib-brass">Mở Lab Chương 17</a>
+    </div>
+</div>
+
+<section class="kpi-grid" aria-label="Chỉ số tổng quan">
+    <a href="{% url 'book_list' %}" class="kpi-tile kpi-featured">
+        <div class="kpi-top">
+            <span class="kpi-label">Tổng đầu sách</span>
+            <span class="kpi-icon tone-emerald">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </span>
+        </div>
+        <div class="kpi-value">{{ stats.total_books|intdot }}</div>
+        <div class="kpi-foot">Biên mục chuẩn ISBN</div>
+    </a>
+
+    <a href="{% url 'book_list' %}" class="kpi-tile">
+        <div class="kpi-top">
+            <span class="kpi-label">Tổng bản sao</span>
+            <span class="kpi-icon tone-info">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="4" x2="8" y2="20"/></svg>
+            </span>
+        </div>
+        <div class="kpi-value">{{ stats.total_copies|intdot }}</div>
+        <div class="kpi-foot">{{ stats.lost_copies }} bản ghi nhận mất</div>
+    </a>
+
+    <a href="{% url 'book_list' %}?available=1" class="kpi-tile">
+        <div class="kpi-top">
+            <span class="kpi-label">Sách có sẵn</span>
+            <span class="kpi-icon tone-emerald">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+        </div>
+        <div class="kpi-value val-success">{{ stats.available_copies|intdot }}</div>
+        <div class="kpi-foot">{{ stats.available_copies|pct:stats.total_copies }}% tổng bản sao</div>
+    </a>
+
+    <a href="{% url 'loan_list' %}?status=DangMuon" class="kpi-tile">
+        <div class="kpi-top">
+            <span class="kpi-label">Đang cho mượn</span>
+            <span class="kpi-icon tone-amber">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+            </span>
+        </div>
+        <div class="kpi-value val-primary">{{ stats.borrowed_copies|intdot }}</div>
+        <div class="kpi-foot">{{ stats.active_loans }} phiếu đang mở</div>
+    </a>
+
+    <a href="{% url 'member_list' %}?trang_thai=HoatDong" class="kpi-tile">
+        <div class="kpi-top">
+            <span class="kpi-label">Độc giả hoạt động</span>
+            <span class="kpi-icon tone-brass">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+            </span>
+        </div>
+        <div class="kpi-value">{{ stats.active_members|intdot }}</div>
+        <div class="kpi-foot">{{ stats.locked_members }} thẻ đang bị khóa</div>
+    </a>
+
+    <a href="{% url 'loan_list' %}?status=QuaHan" class="kpi-tile {% if stats.overdue_loans > 0 %}kpi-alert{% endif %}">
+        <div class="kpi-top">
+            <span class="kpi-label">Phiếu quá hạn</span>
+            <span class="kpi-icon tone-danger">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </span>
+        </div>
+        <div class="kpi-value val-danger">{{ stats.overdue_loans|intdot }}</div>
+        <div class="kpi-foot">Tổng phạt thu: {{ stats.total_fines|vnd }}</div>
+    </a>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="surface-card h-100">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Phiếu mượn gần đây</h2>
+                <a href="{% url 'loan_list' %}" class="btn-lib btn-lib-secondary btn-lib-sm">Xem tất cả phiếu &rarr;</a>
+            </div>
+            <div class="ledger-table-wrap">
+                <table class="ledger-table is-compact">
+                    <thead>
+                        <tr>
+                            <th>Phiếu</th>
+                            <th>Độc giả</th>
+                            <th>Mượn / Hạn trả</th>
+                            <th class="col-num">SL</th>
+                            <th class="col-center">Trạng thái</th>
+                            <th class="col-actions"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in recent_loans %}
+                        {% with is_late=loan.han_tra|days_overdue:today %}
+                        <tr>
+                            <td><span class="mono-tag">#{{ loan.ma_phieu }}</span></td>
+                            <td>
+                                <span class="cell-title font-sans" style="font-size: 0.88rem;">{{ loan.doc_gia.ho_ten }}</span>
+                                <span class="cell-sub">{{ loan.doc_gia.ma_so_the }} • {{ loan.doc_gia.khoa.ten_khoa }}</span>
+                            </td>
+                            <td class="tabular-nums small">
+                                <div>{{ loan.ngay_muon|date:"d/m/Y" }} &rarr; <strong {% if loan.chua_tra > 0 and is_late > 0 %}style="color: var(--status-danger-ink);"{% endif %}>{{ loan.han_tra|date:"d/m/Y" }}</strong></div>
+                                {% if loan.chua_tra > 0 and is_late > 0 %}
+                                <span class="cell-sub" style="color: var(--status-danger-ink);">Trễ {{ is_late }} ngày</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-num fw-semibold">{{ loan.so_sach }}</td>
+                            <td class="col-center">
+                                {% if loan.trang_thai == 'HoanTat' %}
+                                <span class="status-pill tone-success">Hoàn tất</span>
+                                {% elif loan.trang_thai == 'QuaHan' or loan.chua_tra > 0 and is_late > 0 %}
+                                <span class="status-pill tone-danger">Quá hạn</span>
+                                {% elif loan.trang_thai == 'DaTraMotPhan' %}
+                                <span class="status-pill tone-info">Trả một phần</span>
+                                {% else %}
+                                <span class="status-pill tone-warning">Đang mượn</span>
+                                {% endif %}
+                            </td>
+                            <td class="col-actions">
+                                <a href="{% url 'loan_detail' loan.pk %}" class="btn-lib btn-lib-secondary btn-lib-xs">Chi tiết</a>
+                            </td>
+                        </tr>
+                        {% endwith %}
+                        {% empty %}
+                        <tr>
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <div class="empty-state-title">Chưa có phiếu mượn nào</div>
+                                    <div class="empty-state-desc">Bắt đầu ghi nhận giao dịch mượn sách đầu tiên cho độc giả.</div>
+                                    <a href="{% url 'loan_create' %}" class="btn-lib btn-lib-primary btn-lib-sm">+ Lập phiếu mượn</a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <section class="surface-card">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Cơ cấu bản sao kho sách</h2>
+                <span class="mono-tag">{{ stats.total_copies }} cuốn</span>
+            </div>
+            <div class="surface-card-body d-flex flex-column gap-3">
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Sẵn sàng trên kệ</span>
+                        <strong class="tabular-nums">{{ stats.available_copies }} ({{ stats.available_copies|pct:stats.total_copies }}%)</strong>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill tone-success" style="width: {{ stats.available_copies|pct:stats.total_copies }}%;"></div></div>
+                </div>
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Đang lưu thông (cho mượn)</span>
+                        <strong class="tabular-nums">{{ stats.borrowed_copies }} ({{ stats.borrowed_copies|pct:stats.total_copies }}%)</strong>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill tone-warning" style="width: {{ stats.borrowed_copies|pct:stats.total_copies }}%;"></div></div>
+                </div>
+                <div>
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span>Báo mất / cần bổ sung</span>
+                        <strong class="tabular-nums">{{ stats.lost_copies }} ({{ stats.lost_copies|pct:stats.total_copies }}%)</strong>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill tone-danger" style="width: {{ stats.lost_copies|pct:stats.total_copies }}%;"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="surface-card">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Phân bổ đầu sách theo thể loại</h2>
+                <a href="{% url 'reports' %}" class="small">Báo cáo &rarr;</a>
+            </div>
+            <div class="surface-card-body d-flex flex-column gap-2">
+                {% for cat in top_categories %}
+                <div class="d-flex justify-content-between align-items-center py-1" style="border-bottom: 1px dashed var(--border-subtle);">
+                    <a href="{% url 'book_list' %}?the_loai={{ cat.pk }}" class="small fw-medium" style="color: var(--ink-primary);">{{ cat.ten_the_loai }}</a>
+                    <span class="mono-tag">{{ cat.so_dau_sach|intdot }}</span>
+                </div>
+                {% empty %}
+                <div class="small text-muted">Chưa có thể loại nào.</div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

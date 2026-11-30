@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Đăng nhập — Thư viện Đại học{% endblock %}
+
+{% block shell %}
+<div class="auth-shell">
+    <section class="auth-showcase">
+        <div class="auth-showcase-inner">
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <a href="{% url 'book_list' %}" class="d-inline-flex align-items-center gap-2 text-decoration-none" style="color: #FAF8F3;">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                            <path d="M8 7h8"/><path d="M8 11h6"/>
+                        </svg>
+                    </span>
+                    <span class="font-editorial fw-semibold fs-5">Thư viện Đại học</span>
+                </a>
+                <a href="{% url 'book_list' %}" class="btn-lib btn-lib-sm" style="background: rgba(255,255,255,0.1); color: #F7F5F0; border-color: rgba(255,255,255,0.2);">
+                    Tra cứu sách không cần đăng nhập &rarr;
+                </a>
+            </div>
+        </div>
+
+        <div class="auth-showcase-inner my-4">
+            <span class="nav-pill-tag" style="margin-left: 0; font-size: 0.72rem; padding: 0.25rem 0.65rem;">
+                ĐỒ ÁN CƠ SỞ DỮ LIỆU • CHỦ ĐỀ 17
+            </span>
+            <h1 class="auth-headline">Quản trị Kho sách Học thuật &amp; Thực nghiệm Chỉ mục Vật lý</h1>
+            <p style="color: #C7D8D3; max-width: 500px; font-size: 0.95rem;">
+                Hệ thống quản lý lưu thông đầu sách, bản sao vật lý, độc giả và giao dịch mượn – trả chuẩn ACID, tích hợp phòng thí nghiệm B+-Tree &amp; EXPLAIN Chương 17.
+            </p>
+            <ul class="auth-feature-list">
+                <li>
+                    <span class="auth-feature-bullet">1</span>
+                    <span><strong>Lược đồ 8 bảng chuẩn 3NF/BCNF</strong> bảo toàn toàn vẹn tham chiếu (FK, CHECK, UNIQUE).</span>
+                </li>
+                <li>
+                    <span class="auth-feature-bullet">2</span>
+                    <span><strong>Giao dịch mượn – trả nguyên tử</strong> giới hạn 5 cuốn/độc giả và tự động tính phạt trễ hạn 5.000 VNĐ/ngày.</span>
+                </li>
+                <li>
+                    <span class="auth-feature-bullet">3</span>
+                    <span><strong>Phòng Lab Chương 17 trực quan</strong> tính Block Accesses (Elmasri &amp; Navathe) và đo EXPLAIN trên &gt;2.000 đầu sách thật.</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="auth-showcase-inner small" style="color: #8CA69E;">
+            Fundamentals of Database Systems (7th Ed.) — Ramez Elmasri &amp; Shamkant B. Navathe
+        </div>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <div class="page-eyebrow mb-1">Xác thực tài khoản</div>
+                    <h2 class="h3 mb-0">Đăng nhập hệ thống</h2>
+                </div>
+                <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Chuyển giao diện Sáng / Tối">
+                    <span class="icon-moon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+                    <span class="icon-sun"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+                </button>
+            </div>
+            <p class="small text-muted mb-4">Nhập tài khoản thủ thư hoặc tài khoản độc giả để tiếp tục.</p>
+
+            {% if form.errors %}
+            <div class="flash-banner tone-danger mb-3" role="alert">
+                <div>Tên đăng nhập hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.</div>
+            </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+                <div class="mb-3">
+                    <label class="form-label" for="id_username">Tên đăng nhập</label>
+                    <input type="text" name="username" id="id_username" class="form-control" placeholder="VD: thuthu_demo hoặc sinhvien_demo" required autofocus autocomplete="username">
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="id_password">Mật khẩu</label>
+                    <div class="password-wrap">
+                        <input type="password" name="password" id="id_password" class="form-control" placeholder="Nhập mật khẩu..." required autocomplete="current-password">
+                        <button type="button" class="password-toggle" data-toggle-password="id_password" aria-label="Hiện mật khẩu">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-lib btn-lib-primary w-100 py-2">
+                    Đăng nhập vào hệ thống
+                </button>
+            </form>
+
+            <div class="divider-line mt-4"></div>
+            <div class="small text-muted">
+                Tài khoản kiểm thử cục bộ (<code>thuthu_demo</code> / <code>sinhvien_demo</code>) được khởi tạo theo hướng dẫn trong <code>README.md</code> bằng lệnh <code>manage.py seed_data</code>.
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% load static library_extras %}
+{% block title %}Demo Chương 17: Indexing &amp; Physical Design — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Phòng thí nghiệm Thiết kế Vật lý CSDL • Elmasri &amp; Navathe (7th Ed.)</div>
+        <h1 class="page-title">Minh họa Chương 17: Cấu trúc Chỉ mục &amp; B+-Tree</h1>
+        <p class="page-subtitle">
+            Tính toán chi phí truy cập Block (I/O), mô phỏng trực quan cây B+-Tree động và đo kế hoạch thực thi <code>EXPLAIN</code> trực tiếp trên CSDL.
+        </p>
+    </div>
+    <div class="page-actions">
+        <span class="status-pill tone-info no-dot">Engine: {{ benchmark.vendor|upper }}</span>
+        <span class="mono-tag">{{ benchmark.total_books|intdot }} đầu sách • {{ benchmark.total_copies|intdot }} bản sao</span>
+    </div>
+</div>
+
+<!-- KPI Strip -->
+<section class="kpi-grid kpi-grid-4">
+    <div class="kpi-tile kpi-featured">
+        <div class="kpi-label">B+-Tree Block Accesses</div>
+        <div class="kpi-value val-success">{{ metrics.bplus_total_accesses }} blocks</div>
+        <div class="kpi-foot">p_internal = {{ metrics.p_bplus_internal }} • p_leaf = {{ metrics.p_bplus_leaf }}</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-label">Tăng tốc vs Quét tuyến tính</div>
+        <div class="kpi-value val-brass">{{ speedup_vs_linear }}&times;</div>
+        <div class="kpi-foot">{{ metrics.linear_avg_accesses|intdot }} &rarr; {{ metrics.bplus_total_accesses }} blocks I/O</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-label">Blocking Factor (bfr)</div>
+        <div class="kpi-value">{{ metrics.bfr|intdot }}</div>
+        <div class="kpi-foot">bản ghi / block ({{ metrics.b_data|intdot }} data blocks)</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-label">Fan-out chỉ mục (fo)</div>
+        <div class="kpi-value val-primary">{{ metrics.bfr_i|intdot }}</div>
+        <div class="kpi-foot">Multilevel: {{ metrics.multilevel_levels }} mức</div>
+    </div>
+</section>
+
+<!-- Section 1: Calculator + Visual I/O Chart -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <section class="surface-card h-100">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">1. Bộ tính toán Block Accesses (17.1 – 17.3)</h2>
+            </div>
+            <div class="surface-card-body d-flex flex-column gap-3">
+                <div>
+                    <div class="small fw-semibold text-muted mb-2">Kịch bản mẫu (1-click):</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="chip-btn" data-c17-preset='{"block_size":512,"record_size":150,"num_records":30000,"key_size":9,"block_ptr_size":6,"record_ptr_size":7}'>
+                            Ví dụ 6 Elmasri (tr.624)
+                        </button>
+                        <button type="button" class="chip-btn" data-c17-preset='{"block_size":4096,"record_size":150,"num_records":300000,"key_size":9,"block_ptr_size":6,"record_ptr_size":7}'>
+                            Chuẩn 4KB • 300k
+                        </button>
+                        <button type="button" class="chip-btn" data-c17-preset='{"block_size":16384,"record_size":200,"num_records":1000000,"key_size":12,"block_ptr_size":8,"record_ptr_size":8}'>
+                            InnoDB 16KB • 1M
+                        </button>
+                    </div>
+                </div>
+
+                <form method="get" id="c17CalcForm" class="row g-2">
+                    <input type="hidden" name="author_prefix" value="{{ author_prefix }}">
+                    {% for field in calc_form %}
+                    <div class="col-6">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                        <div class="small mt-1" style="color: var(--status-danger-ink);">{{ field.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <div class="col-12 mt-3">
+                        <button type="submit" class="btn-lib btn-lib-primary w-100">Tính toán thông số đĩa &amp; cây chỉ mục</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-7">
+        <section class="surface-card h-100">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">So sánh Chi phí Đọc Block (I/O) — Thang Logarit</h2>
+                <span class="small text-muted">Càng thấp càng tối ưu</span>
+            </div>
+            <div class="surface-card-body">
+                <div class="mb-4">
+                    {% for bar in chart_bars %}
+                    <div class="chart-bar-row">
+                        <span class="chart-bar-label">{{ bar.label }}</span>
+                        <div class="bar-track bar-track-lg">
+                            <div class="bar-fill tone-{{ bar.tone }}" style="width: {{ bar.width_pct }}%;"></div>
+                        </div>
+                        <span class="chart-bar-val">{{ bar.value|intdot }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="ledger-table-wrap">
+                    <table class="ledger-table">
+                        <thead>
+                            <tr>
+                                <th>Phương pháp truy cập</th>
+                                <th>Thông số cấu trúc</th>
+                                <th class="col-num">Block Accesses</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Tìm kiếm tuyến tính (không chỉ mục)</td>
+                                <td class="small text-muted">Trung bình b / 2</td>
+                                <td class="col-num fw-bold" style="color: var(--status-danger-ink);">{{ metrics.linear_avg_accesses|intdot }}</td>
+                            </tr>
+                            <tr>
+                                <td>Tìm kiếm nhị phân trên tệp có thứ tự</td>
+                                <td class="small text-muted">ceil(log2(b))</td>
+                                <td class="col-num">{{ metrics.binary_file_accesses|intdot }}</td>
+                            </tr>
+                            <tr>
+                                <td>Primary Index đơn cấp (17.1.1 — Nondense)</td>
+                                <td class="small text-muted">b_i = {{ metrics.b_primary_idx|intdot }} blocks</td>
+                                <td class="col-num fw-semibold">{{ metrics.primary_idx_accesses }}</td>
+                            </tr>
+                            <tr>
+                                <td>Secondary Index đơn cấp trên khóa (17.1.3 — Dense)</td>
+                                <td class="small text-muted">b_i = {{ metrics.b_secondary_idx|intdot }} blocks</td>
+                                <td class="col-num">{{ metrics.secondary_idx_accesses }}</td>
+                            </tr>
+                            <tr>
+                                <td>Multilevel Index tĩnh (17.2)</td>
+                                <td class="small text-muted">{{ metrics.multilevel_levels }} mức (fo = {{ metrics.bfr_i }})</td>
+                                <td class="col-num fw-semibold" style="color: var(--status-success-ink);">{{ metrics.multilevel_accesses }}</td>
+                            </tr>
+                            <tr>
+                                <td>B-Tree động (17.3.1)</td>
+                                <td class="small text-muted">Bậc p = {{ metrics.p_btree }} (~{{ metrics.btree_levels }} mức)</td>
+                                <td class="col-num">~{{ metrics.btree_levels|add:1 }}</td>
+                            </tr>
+                            <tr style="background: var(--status-success-bg);">
+                                <td><strong>B+-Tree động (17.3.2 — Mặc định MySQL InnoDB)</strong></td>
+                                <td class="small"><code>p={{ metrics.p_bplus_internal }}</code>, <code>p_leaf={{ metrics.p_bplus_leaf }}</code></td>
+                                <td class="col-num fw-bold" style="color: var(--status-success-ink);">{{ metrics.bplus_total_accesses }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<!-- Section 2: Interactive B+-Tree Visualizer -->
+<section class="surface-card mb-4">
+    <div class="surface-card-header">
+        <div>
+            <h2 class="surface-card-title">2. Mô phỏng Trực quan B+-Tree Động (Mục 17.3.2)</h2>
+            <div class="small text-muted">Quan sát cơ chế tách nút lá (copy khóa lên cha), con trỏ lá liên kết tuần tự (<code>&rarr;</code>) và duyệt tìm đường đi Root &rarr; Leaf.</div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="status-pill tone-info no-dot">Chiều cao: <strong id="btreeHeight" class="ms-1">2 mức</strong></span>
+            <span class="status-pill tone-warning no-dot">I/O vừa thực hiện: <strong id="btreeIoCount" class="ms-1">2 block</strong></span>
+        </div>
+    </div>
+    <div class="surface-card-body d-flex flex-column gap-3">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <select id="btreeOrder" class="form-select form-select-sm" style="width: auto;" aria-label="Bậc cây B+-Tree">
+                    <option value="4" selected>Bậc p = 4 (tối đa 3 khóa/nút)</option>
+                    <option value="3">Bậc p = 3 (tối đa 2 khóa/nút)</option>
+                </select>
+                <input type="number" id="btreeKeyInput" class="form-control form-control-sm" style="width: 190px;" placeholder="Nhập khóa (VD: 28)" min="1" max="999">
+                <button type="button" id="btreeInsertBtn" class="btn-lib btn-lib-primary btn-lib-sm">Chèn khóa</button>
+                <button type="button" id="btreeSearchBtn" class="btn-lib btn-lib-secondary btn-lib-sm">Tìm khóa</button>
+                <button type="button" id="btreeRangeBtn" class="btn-lib btn-lib-brass btn-lib-sm">Range Scan [20..48]</button>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" id="btreeRandomBtn" class="btn-lib btn-lib-secondary btn-lib-sm">+ Chèn ngẫu nhiên</button>
+                <button type="button" id="btreeResetBtn" class="btn-lib btn-lib-ghost btn-lib-sm">Đặt lại mẫu</button>
+            </div>
+        </div>
+
+        <div id="btreeStage" class="btree-canvas" aria-label="Sơ đồ cây B+-Tree tương tác"></div>
+
+        <div class="d-flex flex-wrap gap-3 small text-muted">
+            <span><strong style="color: var(--ink-primary);">Nút trong (xám đậm):</strong> Chỉ lưu khóa dẫn đường + con trỏ block.</span>
+            <span><strong style="color: var(--status-success-ink);">Nút lá (xanh lục):</strong> Lưu khóa thực tế &amp; nối ngang <code>&rarr;</code> phục vụ Range Scan.</span>
+        </div>
+
+        <div id="btreeLog" class="btree-log" aria-live="polite"></div>
+    </div>
+</section>
+
+<!-- Section 3: Live SQL EXPLAIN Benchmark -->
+<section class="surface-card">
+    <div class="surface-card-header">
+        <div>
+            <h2 class="surface-card-title">3. Thực nghiệm EXPLAIN &amp; Thời gian thực thi trên CSDL thật</h2>
+            <div class="small text-muted">So sánh truy vấn dùng Secondary/Composite Index với bẫy vô hiệu hóa Index bằng hàm trên cột.</div>
+        </div>
+        <form method="get" class="d-flex gap-2 align-items-center flex-wrap">
+            <input type="hidden" name="block_size" value="{{ calc_params.block_size }}">
+            <input type="hidden" name="record_size" value="{{ calc_params.record_size }}">
+            <input type="hidden" name="num_records" value="{{ calc_params.num_records }}">
+            <input type="hidden" name="key_size" value="{{ calc_params.key_size }}">
+            <input type="hidden" name="block_ptr_size" value="{{ calc_params.block_ptr_size }}">
+            <input type="hidden" name="record_ptr_size" value="{{ calc_params.record_ptr_size }}">
+            <input type="text" name="author_prefix" value="{{ author_prefix }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Tiền tố tác giả...">
+            <button type="submit" class="btn-lib btn-lib-primary btn-lib-sm">Chạy Benchmark</button>
+        </form>
+    </div>
+
+    <div class="surface-card-body d-flex flex-column gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="small text-muted">Thử nhanh tiền tố tác giả:</span>
+            <a class="chip-btn" href="?{% query_string author_prefix='Ramez' %}">Ramez</a>
+            <a class="chip-btn" href="?{% query_string author_prefix='Tác giả 005' %}">Tác giả 005</a>
+            <a class="chip-btn" href="?{% query_string author_prefix='Nguyễn' %}">Nguyễn</a>
+            <a class="chip-btn" href="?{% query_string author_prefix='Martin' %}">Martin</a>
+        </div>
+
+        {% for item in benchmark_bars %}
+        {% with res=item.result %}
+        <article class="surface-card" style="border-left: 4px solid {% if res.uses_index %}var(--status-success-dot){% else %}var(--status-danger-dot){% endif %};">
+            <div class="surface-card-body d-flex flex-column gap-2">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <h3 class="h6 mb-1 font-sans fw-bold">{{ res.title }}</h3>
+                        <div class="small text-muted">{{ res.section_ref }}</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="status-pill {% if res.uses_index %}tone-success{% else %}tone-danger{% endif %}">
+                            {{ res.access_label }}
+                        </span>
+                        <span class="mono-tag">{{ res.elapsed_ms }} ms • {{ res.row_count }} dòng</span>
+                    </div>
+                </div>
+
+                <div class="bar-track" style="height: 6px;">
+                    <div class="bar-fill {% if res.uses_index %}tone-success{% else %}tone-danger{% endif %}" style="width: {{ item.width_pct }}%;"></div>
+                </div>
+
+                <div class="position-relative">
+                    <pre class="sql-code-box"><code>{{ res.sql_preview }}</code></pre>
+                    <div class="d-flex justify-content-between align-items-center mt-1 small text-muted flex-wrap gap-2">
+                        <span>Tham số truyền vào: <code>{{ res.params_preview }}</code></span>
+                        <button type="button" class="chip-btn" data-copy-text="{{ res.sql_preview }}">Sao chép SQL</button>
+                    </div>
+                </div>
+
+                <div class="ledger-table-wrap mt-1" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-xs);">
+                    <table class="ledger-table">
+                        <thead>
+                            <tr>
+                                {% for k in res.explain_rows.0.keys %}
+                                <th>{{ k }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for er in res.explain_rows %}
+                            <tr>
+                                {% for v in er.values %}
+                                <td class="font-mono small">{{ v }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </article>
+        {% endwith %}
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/bplustree.js' %}"></script>
+{% endblock %}

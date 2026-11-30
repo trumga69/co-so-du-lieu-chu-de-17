@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}{{ book.tieu_de }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'book_list' %}" class="back-link">&larr; Quay lại danh mục đầu sách</a>
+        <div class="page-eyebrow">{{ book.the_loai.ten_the_loai }} • Xuất bản {{ book.nam_xuat_ban }}</div>
+        <h1 class="page-title">{{ book.tieu_de }}</h1>
+    </div>
+    {% if user.is_authenticated and user.is_staff %}
+    <div class="page-actions">
+        <a href="{% url 'copy_create' book.pk %}" class="btn-lib btn-lib-primary btn-lib-sm">+ Thêm bản sao</a>
+        <a href="{% url 'book_edit' book.pk %}" class="btn-lib btn-lib-secondary btn-lib-sm">Chỉnh sửa</a>
+        <form method="post" action="{% url 'book_delete' book.pk %}" class="m-0" onsubmit="return confirm('Xác nhận xóa đầu sách này? (Chỉ xóa được khi không còn bản sao)');">
+            {% csrf_token %}
+            <button type="submit" class="btn-lib btn-lib-danger btn-lib-sm">Xóa đầu sách</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<section class="surface-card mb-4">
+    <div class="surface-card-body">
+        <div class="book-hero">
+            <div class="book-cover-monogram" aria-hidden="true">
+                <span class="book-cover-year">{{ book.nam_xuat_ban }}</span>
+                <span class="book-cover-initials">{{ book.tieu_de|slice:":2"|upper }}</span>
+                <span class="book-cover-shelf">{{ book.ke_sach }}</span>
+            </div>
+
+            <div class="d-flex flex-column gap-3">
+                <div class="meta-grid">
+                    <div>
+                        <div class="meta-item-label">Mã ISBN</div>
+                        <div class="meta-item-value d-flex align-items-center gap-2 flex-wrap">
+                            <span class="mono-tag">{{ book.isbn }}</span>
+                            <button type="button" class="chip-btn" data-copy-text="{{ book.isbn }}">Sao chép</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="meta-item-label">Tác giả</div>
+                        <div class="meta-item-value">{{ book.tac_gia }}</div>
+                    </div>
+                    <div>
+                        <div class="meta-item-label">Nhà xuất bản</div>
+                        <div class="meta-item-value">{{ book.nha_xuat_ban.ten_nxb }}</div>
+                    </div>
+                    <div>
+                        <div class="meta-item-label">Thể loại</div>
+                        <div class="meta-item-value">{{ book.the_loai.ten_the_loai }}</div>
+                    </div>
+                    <div>
+                        <div class="meta-item-label">Ngôn ngữ</div>
+                        <div class="meta-item-value">{{ book.ngon_ngu|format_language }}</div>
+                    </div>
+                    <div>
+                        <div class="meta-item-label">Vị trí giá kệ</div>
+                        <div class="meta-item-value"><span class="shelf-tag">{{ book.ke_sach }}</span></div>
+                    </div>
+                </div>
+
+                <div class="pt-3" style="border-top: 1px solid var(--border-subtle);">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="status-pill tone-success">{{ available_count }} có sẵn</span>
+                            <span class="status-pill tone-warning">{{ borrowed_count }} đang mượn</span>
+                            {% if lost_count > 0 %}
+                            <span class="status-pill tone-danger">{{ lost_count }} báo mất</span>
+                            {% endif %}
+                        </div>
+                        <span class="small text-muted tabular-nums">Tổng {{ copies|length }} bản sao vật lý</span>
+                    </div>
+                    <div class="bar-track">
+                        <div class="bar-fill tone-success" style="width: {{ available_count|pct:copies }}%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="surface-card mb-4">
+    <div class="surface-card-header">
+        <h2 class="surface-card-title">Danh sách Bản sao vật lý ({{ copies|length }})</h2>
+        {% if user.is_authenticated and user.is_staff %}
+        <a href="{% url 'copy_create' book.pk %}" class="btn-lib btn-lib-secondary btn-lib-xs">+ Nhập bản sao mới</a>
+        {% endif %}
+    </div>
+    <div class="ledger-table-wrap">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>Mã vạch</th>
+                    <th>Tình trạng vật lý</th>
+                    <th class="col-center">Trạng thái lưu thông</th>
+                    <th>Ngày nhập kho</th>
+                    {% if user.is_authenticated and user.is_staff %}<th class="col-actions">Thao tác</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for copy in copies %}
+                <tr>
+                    <td><span class="mono-tag">{{ copy.ma_vach }}</span></td>
+                    <td>
+                        {% if copy.tinh_trang == 'HuHong' %}
+                        <span class="status-pill tone-danger">{{ copy.get_tinh_trang_display }}</span>
+                        {% elif copy.tinh_trang == 'Moi' %}
+                        <span class="status-pill tone-info">{{ copy.get_tinh_trang_display }}</span>
+                        {% else %}
+                        <span>{{ copy.get_tinh_trang_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-center">
+                        {% if copy.trang_thai == 'CoSan' %}
+                        <span class="status-pill tone-success">{{ copy.get_trang_thai_display }}</span>
+                        {% elif copy.trang_thai == 'DangMuon' %}
+                        <span class="status-pill tone-warning">{{ copy.get_trang_thai_display }}</span>
+                        {% else %}
+                        <span class="status-pill tone-danger">{{ copy.get_trang_thai_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="tabular-nums">{{ copy.ngay_nhap|date:"d/m/Y" }}</td>
+                    {% if user.is_authenticated and user.is_staff %}
+                    <td class="col-actions">
+                        <div class="d-inline-flex gap-1 align-items-center">
+                            {% if copy.trang_thai == 'CoSan' and copy.tinh_trang != 'HuHong' %}
+                            <a href="{% url 'loan_create' %}?copy={{ copy.pk }}" class="btn-lib btn-lib-primary btn-lib-xs">Cho mượn</a>
+                            {% endif %}
+                            <a href="{% url 'copy_edit' copy.pk %}" class="btn-lib btn-lib-secondary btn-lib-xs">Sửa</a>
+                            <form method="post" action="{% url 'copy_delete' copy.pk %}" class="m-0" onsubmit="return confirm('Xác nhận xóa bản sao {{ copy.ma_vach }}?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-lib btn-lib-danger btn-lib-xs">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="{% if user.is_authenticated and user.is_staff %}5{% else %}4{% endif %}">
+                        <div class="empty-state">
+                            <div class="empty-state-title">Chưa có bản sao vật lý nào</div>
+                            <div class="empty-state-desc">Đầu sách này hiện chưa có quyển vật lý nào được nhập mã vạch vào kho.</div>
+                            {% if user.is_authenticated and user.is_staff %}
+                            <a href="{% url 'copy_create' book.pk %}" class="btn-lib btn-lib-primary btn-lib-sm">+ Thêm bản sao đầu tiên</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if user.is_authenticated and user.is_staff and loan_history %}
+<section class="surface-card">
+    <div class="surface-card-header">
+        <h2 class="surface-card-title">Lịch sử lưu thông gần đây của đầu sách</h2>
+    </div>
+    <div class="ledger-table-wrap">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>Phiếu mượn</th>
+                    <th>Mã vạch</th>
+                    <th>Độc giả</th>
+                    <th>Ngày mượn</th>
+                    <th>Ngày trả</th>
+                    <th class="col-num">Tiền phạt</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ct in loan_history %}
+                <tr>
+                    <td><a href="{% url 'loan_detail' ct.phieu_muon_id %}" class="mono-tag">#{{ ct.phieu_muon_id }}</a></td>
+                    <td><code>{{ ct.ban_sao.ma_vach }}</code></td>
+                    <td>{{ ct.phieu_muon.doc_gia.ho_ten }} <span class="text-muted small">({{ ct.phieu_muon.doc_gia.ma_so_the }})</span></td>
+                    <td class="tabular-nums">{{ ct.phieu_muon.ngay_muon|date:"d/m/Y" }}</td>
+                    <td class="tabular-nums">
+                        {% if ct.ngay_tra_thuc_te %}
+                        {{ ct.ngay_tra_thuc_te|date:"d/m/Y" }}
+                        {% else %}
+                        <span class="status-pill tone-warning">Chưa trả</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-num">{{ ct.tien_phat|vnd }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

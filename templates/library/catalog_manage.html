@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Quản lý Danh mục — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Bảng danh mục chuẩn hóa 3NF</div>
+        <h1 class="page-title">Danh mục Nền tảng Thư viện</h1>
+        <p class="page-subtitle">Quản lý Khoa đào tạo, Thể loại học liệu và Nhà xuất bản với ràng buộc toàn vẹn <code>ON DELETE RESTRICT</code>.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Khoa -->
+    <div class="col-lg-4">
+        <section class="surface-card mb-3">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Khoa đào tạo</h2>
+                <span class="mono-tag">{{ khoa_list|length }}</span>
+            </div>
+            <div class="surface-card-body">
+                <form method="post" class="d-flex flex-column gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_khoa">
+                    {% for field in khoa_form %}
+                    <div>
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="small mt-1" style="color: var(--status-danger-ink);">{{ field.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn-lib btn-lib-primary btn-lib-sm mt-2">+ Thêm Khoa</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="surface-card">
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <tbody>
+                        {% for k in khoa_list %}
+                        <tr>
+                            <td>
+                                <span class="fw-semibold d-block">{{ k.ten_khoa }}</span>
+                                <span class="cell-sub">{{ k.van_phong|default:"Chưa ghi văn phòng" }} • {{ k.so_doc_gia }} độc giả</span>
+                            </td>
+                            <td class="col-actions">
+                                <form method="post" class="m-0" onsubmit="return confirm('Xác nhận xóa Khoa {{ k.ten_khoa }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="del_khoa">
+                                    <input type="hidden" name="id" value="{{ k.pk }}">
+                                    <button type="submit" class="btn-lib btn-lib-danger btn-lib-xs">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center text-muted py-3">Chưa có Khoa nào.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Thể loại -->
+    <div class="col-lg-4">
+        <section class="surface-card mb-3">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Thể loại sách</h2>
+                <span class="mono-tag">{{ tl_list|length }}</span>
+            </div>
+            <div class="surface-card-body">
+                <form method="post" class="d-flex flex-column gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_tl">
+                    {% for field in tl_form %}
+                    <div>
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="small mt-1" style="color: var(--status-danger-ink);">{{ field.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn-lib btn-lib-primary btn-lib-sm mt-2">+ Thêm Thể loại</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="surface-card">
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <tbody>
+                        {% for tl in tl_list %}
+                        <tr>
+                            <td>
+                                <span class="fw-semibold d-block">{{ tl.ten_the_loai }}</span>
+                                <span class="cell-sub">{{ tl.so_dau_sach }} đầu sách{% if tl.mo_ta %} • {{ tl.mo_ta|truncatechars:42 }}{% endif %}</span>
+                            </td>
+                            <td class="col-actions">
+                                <form method="post" class="m-0" onsubmit="return confirm('Xác nhận xóa Thể loại {{ tl.ten_the_loai }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="del_tl">
+                                    <input type="hidden" name="id" value="{{ tl.pk }}">
+                                    <button type="submit" class="btn-lib btn-lib-danger btn-lib-xs">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center text-muted py-3">Chưa có Thể loại nào.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Nhà xuất bản -->
+    <div class="col-lg-4">
+        <section class="surface-card mb-3">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Nhà xuất bản</h2>
+                <span class="mono-tag">{{ nxb_list|length }}</span>
+            </div>
+            <div class="surface-card-body">
+                <form method="post" class="d-flex flex-column gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_nxb">
+                    {% for field in nxb_form %}
+                    <div>
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}<div class="small mt-1" style="color: var(--status-danger-ink);">{{ field.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                    <button type="submit" class="btn-lib btn-lib-primary btn-lib-sm mt-2">+ Thêm NXB</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="surface-card">
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <tbody>
+                        {% for nxb in nxb_list %}
+                        <tr>
+                            <td>
+                                <span class="fw-semibold d-block">{{ nxb.ten_nxb }}</span>
+                                <span class="cell-sub">{{ nxb.so_dau_sach }} đầu sách{% if nxb.dia_chi %} • {{ nxb.dia_chi }}{% endif %}</span>
+                            </td>
+                            <td class="col-actions">
+                                <form method="post" class="m-0" onsubmit="return confirm('Xác nhận xóa NXB {{ nxb.ten_nxb }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="del_nxb">
+                                    <input type="hidden" name="id" value="{{ nxb.pk }}">
+                                    <button type="submit" class="btn-lib btn-lib-danger btn-lib-xs">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center text-muted py-3">Chưa có Nhà xuất bản nào.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

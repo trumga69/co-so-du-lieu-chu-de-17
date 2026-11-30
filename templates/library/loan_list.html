@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}Quản lý Mượn – Trả — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Lưu thông học liệu • Transaction ACID</div>
+        <h1 class="page-title">Quản lý Phiếu mượn – Trả sách</h1>
+        <p class="page-subtitle">Theo dõi phiếu đang mở, xử lý trả từng bản sao và phát hiện phiếu quá hạn tự động.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'loan_create' %}" class="btn-lib btn-lib-primary">+ Lập phiếu mượn mới</a>
+    </div>
+</div>
+
+<div class="status-tabs">
+    <a href="{% url 'loan_list' %}" class="status-tab {% if not selected_status %}is-active{% endif %}">
+        Tất cả <span class="status-tab-count">{{ summary.total }}</span>
+    </a>
+    <a href="{% url 'loan_list' %}?status=DangMuon" class="status-tab {% if selected_status == 'DangMuon' %}is-active{% endif %}">
+        Đang mượn <span class="status-tab-count">{{ summary.active }}</span>
+    </a>
+    <a href="{% url 'loan_list' %}?status=QuaHan" class="status-tab {% if selected_status == 'QuaHan' %}is-active{% endif %}">
+        Quá hạn <span class="status-tab-count">{{ summary.overdue }}</span>
+    </a>
+    <a href="{% url 'loan_list' %}?status=DaTraMotPhan" class="status-tab {% if selected_status == 'DaTraMotPhan' %}is-active{% endif %}">
+        Trả một phần
+    </a>
+    <a href="{% url 'loan_list' %}?status=HoanTat" class="status-tab {% if selected_status == 'HoanTat' %}is-active{% endif %}">
+        Hoàn tất <span class="status-tab-count">{{ summary.completed }}</span>
+    </a>
+</div>
+
+<form method="get" class="filter-panel">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label" for="loanSearchQ">Tìm theo mã phiếu / mã thẻ / họ tên độc giả</label>
+            <input type="text" id="loanSearchQ" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="VD: #2, SV2023002, Trần Hoàng Nam...">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="loanStatusSelect">Trạng thái phiếu</label>
+            <select id="loanStatusSelect" name="status" class="form-select form-select-sm">
+                <option value="">Tất cả trạng thái</option>
+                <option value="DangMuon" {% if selected_status == "DangMuon" %}selected{% endif %}>Đang mượn</option>
+                <option value="DaTraMotPhan" {% if selected_status == "DaTraMotPhan" %}selected{% endif %}>Đã trả một phần</option>
+                <option value="QuaHan" {% if selected_status == "QuaHan" %}selected{% endif %}>Quá hạn (bao gồm quá ngày hẹn)</option>
+                <option value="HoanTat" {% if selected_status == "HoanTat" %}selected{% endif %}>Hoàn tất</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn-lib btn-lib-primary btn-lib-sm flex-grow-1">Lọc phiếu</button>
+            {% if q or selected_status %}
+            <a href="{% url 'loan_list' %}" class="btn-lib btn-lib-secondary btn-lib-sm">Đặt lại</a>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+<section class="surface-card">
+    <div class="ledger-table-wrap">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Độc giả</th>
+                    <th>Ngày mượn</th>
+                    <th>Hạn trả</th>
+                    <th class="col-num">Chưa trả / Tổng</th>
+                    <th class="col-center">Trạng thái</th>
+                    <th class="col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for loan in page_obj %}
+                {% with late=loan.han_tra|days_overdue:today %}
+                <tr>
+                    <td><span class="mono-tag">#{{ loan.ma_phieu }}</span></td>
+                    <td>
+                        <span class="cell-title font-sans" style="font-size: 0.9rem;">{{ loan.doc_gia.ho_ten }}</span>
+                        <span class="cell-sub">{{ loan.doc_gia.ma_so_the }} • {{ loan.doc_gia.khoa.ten_khoa }}</span>
+                    </td>
+                    <td class="tabular-nums">{{ loan.ngay_muon|date:"d/m/Y" }}</td>
+                    <td class="tabular-nums">
+                        <span {% if loan.chua_tra > 0 and late > 0 %}style="color: var(--status-danger-ink); font-weight: 600;"{% endif %}>
+                            {{ loan.han_tra|date:"d/m/Y" }}
+                        </span>
+                        {% if loan.chua_tra > 0 and late > 0 %}
+                        <span class="cell-sub" style="color: var(--status-danger-ink);">Quá hạn {{ late }} ngày</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-num fw-semibold">{{ loan.chua_tra }} / {{ loan.so_cuon }}</td>
+                    <td class="col-center">
+                        {% if loan.trang_thai == 'HoanTat' %}
+                        <span class="status-pill tone-success">Hoàn tất</span>
+                        {% elif loan.trang_thai == 'QuaHan' or loan.chua_tra > 0 and late > 0 %}
+                        <span class="status-pill tone-danger">Quá hạn</span>
+                        {% elif loan.trang_thai == 'DaTraMotPhan' %}
+                        <span class="status-pill tone-info">Đã trả một phần</span>
+                        {% else %}
+                        <span class="status-pill tone-warning">Đang mượn</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-actions">
+                        <a href="{% url 'loan_detail' loan.pk %}" class="btn-lib {% if loan.chua_tra > 0 %}btn-lib-primary{% else %}btn-lib-secondary{% endif %} btn-lib-xs">
+                            {% if loan.chua_tra > 0 %}Xử lý / Trả sách{% else %}Xem lại{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <div class="empty-state-title">Không có phiếu mượn nào phù hợp</div>
+                            <div class="empty-state-desc">Chưa tìm thấy phiếu mượn khớp bộ lọc hiện tại.</div>
+                            <a href="{% url 'loan_create' %}" class="btn-lib btn-lib-primary btn-lib-sm">+ Lập phiếu mượn mới</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% include "library/_pagination.html" with page_obj=page_obj %}
+{% endblock %}

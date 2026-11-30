@@ -1,0 +1,207 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Hệ thống Quản lý Thư viện Đại học{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23144D42'/%3E%3Cpath d='M9 23V9.5A2.5 2.5 0 0 1 11.5 7H23v18H11.5a2.5 2.5 0 0 1 0-5H23' fill='none' stroke='%23F4C386' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('lib_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'css/library.css' %}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% block shell %}
+{% with url_name=request.resolver_match.url_name %}
+<div class="app-shell">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <aside class="app-sidebar" id="appSidebar" aria-label="Điều hướng chính">
+        <a class="sidebar-brand" href="{% url 'home' %}">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+                    <path d="M8 7h8"/><path d="M8 11h6"/>
+                </svg>
+            </span>
+            <span>
+                <span class="brand-title">Thư viện Đại học</span>
+                <span class="brand-subtitle">Hệ quản trị CSDL • Ch.17</span>
+            </span>
+        </a>
+
+        <nav class="sidebar-nav">
+            <div>
+                <div class="nav-section-label">Nghiệp vụ thư viện</div>
+                <ul class="nav-list">
+                    {% if user.is_authenticated and user.is_staff %}
+                    <li>
+                        <a class="sidebar-link {% if url_name == 'dashboard' %}is-active{% endif %}" href="{% url 'dashboard' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                            <span>Tổng quan</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li>
+                        <a class="sidebar-link {% if url_name == 'book_list' or url_name == 'book_detail' or url_name == 'book_create' or url_name == 'book_edit' or url_name == 'copy_create' or url_name == 'copy_edit' %}is-active{% endif %}" href="{% url 'book_list' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                            <span>Tra cứu Đầu sách</span>
+                        </a>
+                    </li>
+                    {% if user.is_authenticated and user.is_staff %}
+                    <li>
+                        <a class="sidebar-link {% if url_name == 'loan_list' or url_name == 'loan_create' or url_name == 'loan_detail' %}is-active{% endif %}" href="{% url 'loan_list' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
+                            <span>Mượn – Trả sách</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link {% if url_name == 'member_list' or url_name == 'member_create' or url_name == 'member_edit' %}is-active{% endif %}" href="{% url 'member_list' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            <span>Độc giả</span>
+                        </a>
+                    </li>
+                    {% elif user.is_authenticated %}
+                    <li>
+                        <a class="sidebar-link {% if url_name == 'my_loans' %}is-active{% endif %}" href="{% url 'my_loans' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="10"/></svg>
+                            <span>Sách tôi đang mượn</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+
+            {% if user.is_authenticated and user.is_staff %}
+            <div>
+                <div class="nav-section-label">Quản trị & Thống kê</div>
+                <ul class="nav-list">
+                    <li>
+                        <a class="sidebar-link {% if url_name == 'catalog_manage' %}is-active{% endif %}" href="{% url 'catalog_manage' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+                            <span>Danh mục nền tảng</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a class="sidebar-link {% if url_name == 'reports' %}is-active{% endif %}" href="{% url 'reports' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                            <span>Báo cáo thống kê</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <div class="nav-section-label">Thực nghiệm vật lý CSDL</div>
+                <ul class="nav-list">
+                    <li>
+                        <a class="sidebar-link is-lab {% if url_name == 'chapter17_demo' %}is-active{% endif %}" href="{% url 'chapter17_demo' %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+                            <span>Demo Chương 17</span>
+                            <span class="nav-pill-tag">LAB</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            {% if user.is_authenticated %}
+            <div class="user-chip">
+                <span class="user-avatar" aria-hidden="true">{{ user.username|slice:":1" }}</span>
+                <div class="user-meta">
+                    <div class="user-name">{{ user.get_full_name|default:user.username }}</div>
+                    <div class="user-role">
+                        {% if user.is_staff %}Thủ thư / Quản trị{% else %}Độc giả thư viện{% endif %} • @{{ user.username }}
+                    </div>
+                </div>
+            </div>
+            <form method="post" action="{% url 'logout' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="sidebar-logout-btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Đăng xuất
+                </button>
+            </form>
+            {% else %}
+            <a href="{% url 'login' %}" class="btn-lib btn-lib-brass w-100">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                Đăng nhập hệ thống
+            </a>
+            {% endif %}
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar no-print">
+            <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Mở menu điều hướng">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <form action="{% url 'book_list' %}" method="get" class="topbar-search" role="search">
+                    <svg class="topbar-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="globalBookSearch" name="q" value="{{ q|default:'' }}" placeholder="Tra nhanh nhan đề, tác giả, ISBN..." aria-label="Tra nhanh đầu sách">
+                    <span class="topbar-kbd">Ctrl K</span>
+                </form>
+            </div>
+
+            <div class="topbar-right">
+                {% if user.is_authenticated and user.is_staff %}
+                <a href="{% url 'loan_create' %}" class="btn-lib btn-lib-primary btn-lib-sm d-none d-sm-inline-flex">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Lập phiếu mượn
+                </a>
+                {% endif %}
+                <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Chuyển giao diện Sáng / Tối" title="Chuyển chế độ Sáng / Tối">
+                    <span class="icon-moon" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    </span>
+                    <span class="icon-sun" aria-hidden="true">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                    </span>
+                </button>
+            </div>
+        </header>
+
+        <main class="app-content">
+            {% if messages %}
+            <div class="flash-stack no-print" aria-live="polite">
+                {% for message in messages %}
+                <div class="flash-banner tone-{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}" role="alert">
+                    <div>{{ message }}</div>
+                    <button type="button" class="flash-close" data-dismiss-flash aria-label="Đóng thông báo">&times;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer no-print">
+            <span>Hệ thống Quản lý Thư viện Đại học — Đồ án Cơ sở dữ liệu (Chuẩn 3NF/BCNF)</span>
+            <span>Chương 17: Indexing Structures &amp; Physical Database Design</span>
+        </footer>
+    </div>
+</div>
+{% endwith %}
+{% endblock %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/library.js' %}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

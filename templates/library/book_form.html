@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% if book %}{% url 'book_detail' book.pk %}{% else %}{% url 'book_list' %}{% endif %}" class="back-link">&larr; Quay lại</a>
+        <div class="page-eyebrow">Biên mục đầu sách</div>
+        <h1 class="page-title">{{ title }}</h1>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="surface-card">
+            <div class="surface-card-header">
+                <h2 class="surface-card-title">Thông tin thư mục chuẩn (Bảng <code>dau_sach</code>)</h2>
+            </div>
+            <div class="surface-card-body">
+                {% if form.non_field_errors %}
+                <div class="flash-banner tone-danger mb-3">{{ form.non_field_errors|join:", " }}</div>
+                {% endif %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                        <div class="{% if field.name == 'tieu_de' or field.name == 'tac_gia' %}col-12{% else %}col-md-6{% endif %}">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                            <div class="small mt-1" style="color: var(--status-danger-ink);">{{ field.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="divider-line mt-4"></div>
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="{% if book %}{% url 'book_detail' book.pk %}{% else %}{% url 'book_list' %}{% endif %}" class="btn-lib btn-lib-secondary">Hủy bỏ</a>
+                        <button type="submit" class="btn-lib btn-lib-primary">Lưu đầu sách</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

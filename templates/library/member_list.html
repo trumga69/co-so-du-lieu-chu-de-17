@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}Quản lý Độc giả — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Hồ sơ thành viên • Bảng <code>doc_gia</code></div>
+        <h1 class="page-title">Quản lý Độc giả Thư viện</h1>
+        <p class="page-subtitle">Quản lý thẻ thư viện sinh viên, giảng viên, trạng thái khóa thẻ và hạn mức tối đa 5 cuốn đang giữ.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'member_create' %}" class="btn-lib btn-lib-primary">+ Thêm độc giả</a>
+    </div>
+</div>
+
+<div class="status-tabs">
+    <a href="{% url 'member_list' %}" class="status-tab {% if not selected_trang_thai %}is-active{% endif %}">
+        Tất cả <span class="status-tab-count">{{ summary.total }}</span>
+    </a>
+    <a href="{% url 'member_list' %}?trang_thai=HoatDong" class="status-tab {% if selected_trang_thai == 'HoatDong' %}is-active{% endif %}">
+        Đang hoạt động <span class="status-tab-count">{{ summary.active }}</span>
+    </a>
+    <a href="{% url 'member_list' %}?trang_thai=BiKhoa" class="status-tab {% if selected_trang_thai == 'BiKhoa' %}is-active{% endif %}">
+        Bị khóa thẻ <span class="status-tab-count">{{ summary.locked }}</span>
+    </a>
+</div>
+
+<form method="get" class="filter-panel">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label" for="memberSearchQ">Tìm kiếm (Mã thẻ / Họ tên / Email)</label>
+            <input type="text" id="memberSearchQ" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="VD: SV2023001, Nguyễn Minh Anh...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="memberKhoa">Khoa</label>
+            <select id="memberKhoa" name="khoa" class="form-select form-select-sm">
+                <option value="">Tất cả Khoa</option>
+                {% for k in khoa_list %}
+                <option value="{{ k.pk }}" {% if selected_khoa == k.pk|stringformat:"s" %}selected{% endif %}>{{ k.ten_khoa }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="memberStatus">Trạng thái thẻ</label>
+            <select id="memberStatus" name="trang_thai" class="form-select form-select-sm">
+                <option value="">Tất cả trạng thái</option>
+                <option value="HoatDong" {% if selected_trang_thai == "HoatDong" %}selected{% endif %}>Hoạt động</option>
+                <option value="BiKhoa" {% if selected_trang_thai == "BiKhoa" %}selected{% endif %}>Bị khóa</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn-lib btn-lib-primary btn-lib-sm flex-grow-1">Lọc</button>
+            {% if q or selected_khoa or selected_trang_thai %}
+            <a href="{% url 'member_list' %}" class="btn-lib btn-lib-secondary btn-lib-sm">Đặt lại</a>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+<section class="surface-card">
+    <div class="ledger-table-wrap">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>Mã thẻ</th>
+                    <th>Độc giả &amp; Liên hệ</th>
+                    <th>Phân loại</th>
+                    <th>Khoa</th>
+                    <th>Hạn mức mượn</th>
+                    <th class="col-center">Trạng thái</th>
+                    <th class="col-actions">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in page_obj %}
+                <tr>
+                    <td><span class="mono-tag">{{ m.ma_so_the }}</span></td>
+                    <td>
+                        <span class="cell-title font-sans" style="font-size: 0.9rem;">{{ m.ho_ten }}</span>
+                        <span class="cell-sub">{{ m.email }}{% if m.so_dien_thoai %} • {{ m.so_dien_thoai }}{% endif %}</span>
+                    </td>
+                    <td>
+                        <span class="status-pill no-dot {% if m.loai_doc_gia == 'GiangVien' %}tone-info{% else %}tone-neutral{% endif %}">
+                            {{ m.get_loai_doc_gia_display }}
+                        </span>
+                    </td>
+                    <td>{{ m.khoa.ten_khoa }}</td>
+                    <td>
+                        <div class="quota-inline">
+                            <span class="tabular-nums small fw-semibold">{{ m.dang_muon }}/5</span>
+                            <div class="bar-track">
+                                <div class="bar-fill {% if m.dang_muon >= 5 %}tone-danger{% elif m.dang_muon >= 3 %}tone-warning{% else %}tone-success{% endif %}" style="width: {{ m.dang_muon|pct:5 }}%;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="col-center">
+                        {% if m.trang_thai == 'HoatDong' %}
+                        <span class="status-pill tone-success">{{ m.get_trang_thai_display }}</span>
+                        {% else %}
+                        <span class="status-pill tone-danger">{{ m.get_trang_thai_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-actions">
+                        <div class="d-inline-flex gap-1 align-items-center">
+                            {% if m.trang_thai == 'HoatDong' and m.dang_muon < 5 %}
+                            <a href="{% url 'loan_create' %}?member={{ m.pk }}" class="btn-lib btn-lib-primary btn-lib-xs">Lập phiếu</a>
+                            {% endif %}
+                            <a href="{% url 'member_edit' m.pk %}" class="btn-lib btn-lib-secondary btn-lib-xs">Sửa</a>
+                            <form method="post" action="{% url 'member_delete' m.pk %}" class="m-0" onsubmit="return confirm('Xác nhận xóa độc giả {{ m.ho_ten }}?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-lib btn-lib-danger btn-lib-xs">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <div class="empty-state-title">Không tìm thấy độc giả phù hợp</div>
+                            <div class="empty-state-desc">Hãy thay đổi từ khóa tìm kiếm hoặc tạo mới thẻ độc giả.</div>
+                            <a href="{% url 'member_create' %}" class="btn-lib btn-lib-primary btn-lib-sm">+ Thêm độc giả mới</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% include "library/_pagination.html" with page_obj=page_obj %}
+{% endblock %}

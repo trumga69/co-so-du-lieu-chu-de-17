@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}Sách tôi đang mượn — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Cổng thông tin độc giả</div>
+        <h1 class="page-title">Lịch sử Mượn – Trả của tôi</h1>
+        <p class="page-subtitle">Theo dõi các quyển sách đang giữ, hạn trả và khoản phạt phát sinh (nếu có).</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'book_list' %}" class="btn-lib btn-lib-primary btn-lib-sm">Tra cứu thêm sách</a>
+    </div>
+</div>
+
+{% if doc_gia %}
+<section class="kpi-grid kpi-grid-4">
+    <div class="kpi-tile kpi-featured">
+        <div class="kpi-label">Thẻ độc giả</div>
+        <div class="kpi-value" style="font-size: 1.25rem;">{{ doc_gia.ma_so_the }}</div>
+        <div class="kpi-foot">{{ doc_gia.ho_ten }} • {{ doc_gia.khoa.ten_khoa }}</div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-label">Đang giữ / Hạn mức</div>
+        <div class="kpi-value val-primary">{{ active_borrowed }} / 5</div>
+        <div class="bar-track mt-1"><div class="bar-fill tone-success" style="width: {{ active_borrowed|pct:5 }}%;"></div></div>
+    </div>
+    <div class="kpi-tile {% if overdue_count > 0 %}kpi-alert{% endif %}">
+        <div class="kpi-label">Phiếu quá hạn</div>
+        <div class="kpi-value {% if overdue_count > 0 %}val-danger{% endif %}">{{ overdue_count }}</div>
+        <div class="kpi-foot">Trạng thái thẻ: <strong>{{ doc_gia.get_trang_thai_display }}</strong></div>
+    </div>
+    <div class="kpi-tile">
+        <div class="kpi-label">Tổng phạt ghi nhận</div>
+        <div class="kpi-value">{{ total_fine|vnd }}</div>
+        <div class="kpi-foot">5.000 VNĐ / ngày trễ hạn</div>
+    </div>
+</section>
+
+{% for loan in loans %}
+<section class="surface-card mb-3">
+    <div class="surface-card-header">
+        <div>
+            <span class="mono-tag me-2">#{{ loan.ma_phieu }}</span>
+            <span class="small text-muted tabular-nums">
+                Ngày mượn: <strong>{{ loan.ngay_muon|date:"d/m/Y" }}</strong> •
+                Hạn trả: <strong {% if loan.is_overdue %}style="color: var(--status-danger-ink);"{% endif %}>{{ loan.han_tra|date:"d/m/Y" }}</strong>
+            </span>
+        </div>
+        {% if loan.trang_thai == 'HoanTat' %}
+        <span class="status-pill tone-success">Hoàn tất</span>
+        {% elif loan.trang_thai == 'QuaHan' or loan.is_overdue %}
+        <span class="status-pill tone-danger">Quá hạn ({{ loan.han_tra|days_overdue:today }} ngày)</span>
+        {% elif loan.trang_thai == 'DaTraMotPhan' %}
+        <span class="status-pill tone-info">Đã trả một phần</span>
+        {% else %}
+        <span class="status-pill tone-warning">Đang mượn</span>
+        {% endif %}
+    </div>
+    <div class="ledger-table-wrap">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>Mã vạch</th>
+                    <th>Đầu sách</th>
+                    <th>Tình trạng trả</th>
+                    <th class="col-num">Tiền phạt</th>
+                    <th class="col-center">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ct in loan.chi_tiet_list.all %}
+                <tr>
+                    <td><span class="mono-tag">{{ ct.ban_sao.ma_vach }}</span></td>
+                    <td>
+                        <a href="{% url 'book_detail' ct.ban_sao.dau_sach_id %}" class="cell-title">{{ ct.ban_sao.dau_sach.tieu_de }}</a>
+                        <span class="cell-sub">{{ ct.ban_sao.dau_sach.tac_gia }}</span>
+                    </td>
+                    <td>{{ ct.tinh_trang_khi_tra|format_condition }}</td>
+                    <td class="col-num">{{ ct.tien_phat|vnd }}</td>
+                    <td class="col-center">
+                        {% if ct.ngay_tra_thuc_te %}
+                        <span class="status-pill tone-success">Đã trả {{ ct.ngay_tra_thuc_te|date:"d/m/Y" }}</span>
+                        {% else %}
+                        <span class="status-pill tone-warning">Đang giữ</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% empty %}
+<div class="surface-card">
+    <div class="empty-state">
+        <div class="empty-state-title">Bạn chưa có phiếu mượn nào</div>
+        <div class="empty-state-desc">Hãy khám phá danh mục đầu sách của thư viện và liên hệ thủ thư để lập phiếu mượn.</div>
+        <a href="{% url 'book_list' %}" class="btn-lib btn-lib-primary btn-lib-sm">Tra cứu đầu sách</a>
+    </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="flash-banner tone-warning">
+    <div>Tài khoản này chưa được liên kết với hồ sơ Độc giả. Vui lòng liên hệ thủ thư để liên kết tài khoản với mã thẻ thư viện của bạn.</div>
+</div>
+{% endif %}
+{% endblock %}

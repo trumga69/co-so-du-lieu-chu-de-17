@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}Phiếu mượn #{{ phieu.ma_phieu }} — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'loan_list' %}" class="back-link no-print">&larr; Quay lại danh sách phiếu mượn</a>
+        <div class="page-eyebrow">Biên nhận lưu thông • Phạt trễ hạn 5.000 VNĐ/ngày</div>
+        <h1 class="page-title">Phiếu mượn #{{ phieu.ma_phieu }}</h1>
+    </div>
+    <div class="page-actions">
+        {% if phieu.trang_thai == 'HoanTat' %}
+        <span class="status-pill tone-success" style="font-size: 0.85rem; padding: 0.38rem 0.9rem;">Hoàn tất</span>
+        {% elif phieu.trang_thai == 'QuaHan' or is_dynamically_overdue %}
+        <span class="status-pill tone-danger" style="font-size: 0.85rem; padding: 0.38rem 0.9rem;">Quá hạn ({{ overdue_days }} ngày)</span>
+        {% elif phieu.trang_thai == 'DaTraMotPhan' %}
+        <span class="status-pill tone-info" style="font-size: 0.85rem; padding: 0.38rem 0.9rem;">Đã trả một phần</span>
+        {% else %}
+        <span class="status-pill tone-warning" style="font-size: 0.85rem; padding: 0.38rem 0.9rem;">Đang mượn</span>
+        {% endif %}
+        <button type="button" class="btn-lib btn-lib-secondary btn-lib-sm no-print" onclick="window.print()">In phiếu</button>
+    </div>
+</div>
+
+{% if is_dynamically_overdue %}
+<div class="flash-banner tone-danger mb-4">
+    <div>
+        <strong>Cảnh báo quá hạn {{ overdue_days }} ngày:</strong>
+        Còn <strong>{{ unreturned_count }} cuốn</strong> chưa trả. Nếu ghi nhận trả hôm nay ({{ today|date:"d/m/Y" }}), hệ thống sẽ tự động tính phạt
+        <strong>{{ estimated_fine_per_book|vnd }} / cuốn</strong>.
+    </div>
+</div>
+{% endif %}
+
+<section class="surface-card mb-4">
+    <div class="surface-card-body">
+        <div class="meta-grid">
+            <div>
+                <div class="meta-item-label">Độc giả</div>
+                <div class="meta-item-value">
+                    <strong>{{ phieu.doc_gia.ho_ten }}</strong>
+                    <span class="mono-tag ms-1">{{ phieu.doc_gia.ma_so_the }}</span>
+                </div>
+            </div>
+            <div>
+                <div class="meta-item-label">Khoa đào tạo</div>
+                <div class="meta-item-value">{{ phieu.doc_gia.khoa.ten_khoa }}</div>
+            </div>
+            <div>
+                <div class="meta-item-label">Thủ thư lập phiếu</div>
+                <div class="meta-item-value">{{ phieu.nguoi_lap.get_full_name|default:phieu.nguoi_lap.username|default:"Hệ thống" }}</div>
+            </div>
+            <div>
+                <div class="meta-item-label">Ngày mượn</div>
+                <div class="meta-item-value tabular-nums">{{ phieu.ngay_muon|date:"d/m/Y" }}</div>
+            </div>
+            <div>
+                <div class="meta-item-label">Hạn trả quy định</div>
+                <div class="meta-item-value tabular-nums" {% if is_dynamically_overdue %}style="color: var(--status-danger-ink); font-weight: 700;"{% endif %}>
+                    {{ phieu.han_tra|date:"d/m/Y" }}
+                </div>
+            </div>
+            <div>
+                <div class="meta-item-label">Tổng tiền phạt đã ghi nhận</div>
+                <div class="meta-item-value tabular-nums fw-bold" {% if total_fine > 0 %}style="color: var(--status-danger-ink);"{% endif %}>
+                    {{ total_fine|vnd }}
+                </div>
+            </div>
+        </div>
+        {% if phieu.ghi_chu %}
+        <div class="divider-line"></div>
+        <div class="small"><strong class="text-muted">Ghi chú:</strong> {{ phieu.ghi_chu }}</div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="surface-card">
+    <div class="surface-card-header">
+        <h2 class="surface-card-title">Chi tiết Bản sao trong phiếu ({{ items|length }} cuốn)</h2>
+        <span class="small text-muted tabular-nums">Còn chưa trả: <strong>{{ unreturned_count }}</strong></span>
+    </div>
+    <div class="ledger-table-wrap">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>Mã vạch</th>
+                    <th>Đầu sách</th>
+                    <th>Ngày trả thực tế</th>
+                    <th class="col-num">Tiền phạt</th>
+                    <th>Tình trạng khi trả</th>
+                    <th class="no-print">Ghi nhận trả sách</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td><span class="mono-tag">{{ item.ban_sao.ma_vach }}</span></td>
+                    <td>
+                        <a href="{% url 'book_detail' item.ban_sao.dau_sach_id %}" class="cell-title">{{ item.ban_sao.dau_sach.tieu_de }}</a>
+                        <span class="cell-sub">{{ item.ban_sao.dau_sach.tac_gia }}</span>
+                    </td>
+                    <td class="tabular-nums">
+                        {% if item.ngay_tra_thuc_te %}
+                        <span class="status-pill tone-success">{{ item.ngay_tra_thuc_te|date:"d/m/Y" }}</span>
+                        {% else %}
+                        <span class="status-pill tone-danger">Chưa trả</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-num fw-semibold">
+                        {% if item.ngay_tra_thuc_te %}
+                            {{ item.tien_phat|vnd }}
+                        {% elif is_dynamically_overdue %}
+                            <span style="color: var(--status-danger-ink);" title="Dự kiến nếu trả hôm nay">~{{ estimated_fine_per_book|vnd }}</span>
+                        {% else %}
+                            0 VNĐ
+                        {% endif %}
+                    </td>
+                    <td>{{ item.tinh_trang_khi_tra|format_condition }}</td>
+                    <td class="no-print">
+                        {% if not item.ngay_tra_thuc_te %}
+                        <form method="post" action="{% url 'loan_return_item' phieu.pk item.pk %}" class="d-flex flex-wrap gap-2 align-items-center">
+                            {% csrf_token %}
+                            <select name="tinh_trang_khi_tra" class="form-select form-select-sm" style="width: auto; min-width: 110px;" aria-label="Tình trạng sách khi trả">
+                                <option value="Tot">Tốt</option>
+                                <option value="Moi">Mới</option>
+                                <option value="Cu">Cũ</option>
+                                <option value="HuHong">Hư hỏng</option>
+                            </select>
+                            <div class="form-check form-check-inline m-0">
+                                <input class="form-check-input" type="checkbox" name="mark_lost" value="1" id="lost_{{ item.pk }}" data-lost-checkbox>
+                                <label class="form-check-label small" for="lost_{{ item.pk }}">Báo mất</label>
+                            </div>
+                            <button type="submit" class="btn-lib btn-lib-success btn-lib-xs">Ghi nhận trả</button>
+                        </form>
+                        {% else %}
+                        <span class="small text-muted">Đã hoàn tất</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Lập Phiếu mượn — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <a href="{% url 'loan_list' %}" class="back-link">&larr; Quay lại danh sách phiếu mượn</a>
+        <div class="page-eyebrow">Giao dịch nguyên tử • <code>transaction.atomic()</code></div>
+        <h1 class="page-title">Lập Phiếu mượn Sách mới</h1>
+        <p class="page-subtitle">Tự động kiểm tra trạng thái thẻ, hạn mức tối đa 5 cuốn và khóa dòng bản sao vật lý khi lập phiếu.</p>
+    </div>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <section class="surface-card h-100">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title">1. Thông tin độc giả &amp; thời hạn</h2>
+                </div>
+                <div class="surface-card-body d-flex flex-column gap-3">
+                    <div>
+                        <label class="form-label" for="{{ form.doc_gia.id_for_label }}">{{ form.doc_gia.label }}</label>
+                        {{ form.doc_gia }}
+                        {% if form.doc_gia.errors %}
+                        <div class="small mt-1" style="color: var(--status-danger-ink);">{{ form.doc_gia.errors|join:", " }}</div>
+                        {% endif %}
+                        <div id="lockedMemberWarning" class="flash-banner tone-danger mt-2 py-2 px-3 small" hidden>
+                            Thẻ độc giả này đang bị khóa — giao dịch sẽ bị từ chối khi lập phiếu.
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="{{ form.han_tra.id_for_label }}">{{ form.han_tra.label }}</label>
+                        {{ form.han_tra }}
+                        {% if form.han_tra.errors %}
+                        <div class="small mt-1" style="color: var(--status-danger-ink);">{{ form.han_tra.errors|join:", " }}</div>
+                        {% endif %}
+                        <div class="d-flex flex-wrap gap-1 mt-2">
+                            <button type="button" class="chip-btn" data-add-days="7">+7 ngày</button>
+                            <button type="button" class="chip-btn" data-add-days="14">+14 ngày (mặc định)</button>
+                            <button type="button" class="chip-btn" data-add-days="30">+30 ngày</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="form-label" for="{{ form.ghi_chu.id_for_label }}">{{ form.ghi_chu.label }}</label>
+                        {{ form.ghi_chu }}
+                    </div>
+
+                    <div class="p-3 rounded" style="background: var(--bg-surface-subtle); border: 1px solid var(--border-subtle);">
+                        <div class="small fw-semibold mb-1">Quy tắc nghiệp vụ tự động</div>
+                        <ul class="small text-muted mb-0 ps-3">
+                            <li>Hạn mức tối đa <strong>5 cuốn</strong> đang giữ trên toàn bộ các phiếu chưa trả.</li>
+                            <li>Chỉ cho phép mượn bản sao ở trạng thái <strong>Có sẵn</strong> và không <strong>Hư hỏng</strong>.</li>
+                            <li>Phí phạt quá hạn mặc định: <strong>5.000 VNĐ / cuốn / ngày</strong>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-7">
+            <section class="surface-card h-100 d-flex flex-column">
+                <div class="surface-card-header">
+                    <h2 class="surface-card-title">2. Chọn bản sao sách có sẵn</h2>
+                    <span id="selectedCopiesCount" class="status-pill no-dot tone-neutral">0 / 5 cuốn</span>
+                </div>
+                <div class="surface-card-body d-flex flex-column gap-3 flex-grow-1">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label mb-0" for="copyPickerSearch">Lọc nhanh theo mã vạch, nhan đề hoặc tác giả</label>
+                            <span id="visibleCopiesCount" class="small text-muted tabular-nums">{{ available_copies|length }} bản sao</span>
+                        </div>
+                        <input type="search" id="copyPickerSearch" class="form-control form-control-sm" placeholder="Nhập mã vạch (VD: LIB-0001-B) hoặc tên sách...">
+                        <div class="bar-track mt-2">
+                            <div id="selectedCopiesBar" class="bar-fill tone-success" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    {% if form.ban_sao_ids.errors %}
+                    <div class="flash-banner tone-danger py-2 px-3 small">{{ form.ban_sao_ids.errors|join:", " }}</div>
+                    {% endif %}
+
+                    <div class="copy-picker-list flex-grow-1">
+                        {% for copy in available_copies %}
+                        <label class="copy-picker-item" data-copy-item data-search-text="{{ copy.ma_vach }} {{ copy.dau_sach.tieu_de }} {{ copy.dau_sach.tac_gia }} {{ copy.dau_sach.isbn }}">
+                            <input class="form-check-input mt-1" type="checkbox" name="ban_sao_ids" value="{{ copy.pk }}" {% if copy.pk|stringformat:"s" in selected_ids %}checked{% endif %}>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <span class="mono-tag">{{ copy.ma_vach }}</span>
+                                    <span class="shelf-tag">{{ copy.get_tinh_trang_display }} • Kệ {{ copy.dau_sach.ke_sach }}</span>
+                                </div>
+                                <div class="fw-semibold mt-1" style="font-size: 0.9rem;">{{ copy.dau_sach.tieu_de }}</div>
+                                <div class="small text-muted">{{ copy.dau_sach.tac_gia }} • {{ copy.dau_sach.the_loai.ten_the_loai }}</div>
+                            </div>
+                        </label>
+                        {% empty %}
+                        <div class="empty-state">
+                            <div class="empty-state-title">Không còn bản sao sẵn sàng</div>
+                            <div class="empty-state-desc">Tất cả bản sao hiện đang được cho mượn hoặc chưa có bản sao đạt tiêu chuẩn lưu thông.</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="divider-line my-1"></div>
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{% url 'loan_list' %}" class="btn-lib btn-lib-secondary">Hủy bỏ</a>
+                        <button type="submit" class="btn-lib btn-lib-primary">Xác nhận lập phiếu mượn</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</form>
+{% endblock %}

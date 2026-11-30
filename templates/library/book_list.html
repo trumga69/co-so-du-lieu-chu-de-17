@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% load library_extras %}
+{% block title %}Tra cứu Đầu sách — Thư viện Đại học{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="page-eyebrow">Danh mục biên mục • OPAC</div>
+        <h1 class="page-title">Tra cứu Đầu sách Thư viện</h1>
+        <p class="page-subtitle">Tìm kiếm nhanh theo nhan đề, tác giả, mã ISBN và lọc theo tình trạng sẵn có trên kệ.</p>
+    </div>
+    <div class="page-actions">
+        <div class="view-switcher" data-view-switcher role="group" aria-label="Chế độ hiển thị">
+            <button type="button" data-view="table" class="is-active">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                Bảng
+            </button>
+            <button type="button" data-view="cards">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                Thẻ sách
+            </button>
+        </div>
+        {% if user.is_authenticated and user.is_staff %}
+        <a href="{% url 'book_create' %}" class="btn-lib btn-lib-primary">+ Thêm đầu sách</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="get" class="filter-panel">
+    <div class="row g-2 align-items-end">
+        <div class="col-lg-4 col-md-6">
+            <label class="form-label" for="bookFilterQ">Từ khóa (Nhan đề / Tác giả / ISBN)</label>
+            <input type="text" id="bookFilterQ" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="VD: Elmasri, Database, 9780133970777...">
+        </div>
+        <div class="col-lg-2 col-md-6">
+            <label class="form-label" for="bookFilterTl">Thể loại</label>
+            <select id="bookFilterTl" name="the_loai" class="form-select form-select-sm">
+                <option value="">Tất cả thể loại</option>
+                {% for tl in the_loai_list %}
+                <option value="{{ tl.pk }}" {% if selected_the_loai == tl.pk|stringformat:"s" %}selected{% endif %}>{{ tl.ten_the_loai }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <label class="form-label" for="bookFilterNxb">Nhà xuất bản</label>
+            <select id="bookFilterNxb" name="nxb" class="form-select form-select-sm">
+                <option value="">Tất cả NXB</option>
+                {% for nxb in nxb_list %}
+                <option value="{{ nxb.pk }}" {% if selected_nxb == nxb.pk|stringformat:"s" %}selected{% endif %}>{{ nxb.ten_nxb }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <label class="form-label" for="bookFilterSort">Sắp xếp theo</label>
+            <select id="bookFilterSort" name="sort" class="form-select form-select-sm">
+                <option value="featured" {% if selected_sort == "featured" %}selected{% endif %}>Ưu tiên có bản sao</option>
+                <option value="title" {% if selected_sort == "title" %}selected{% endif %}>Nhan đề (A → Z)</option>
+                <option value="author" {% if selected_sort == "author" %}selected{% endif %}>Tác giả (A → Z)</option>
+                <option value="year_desc" {% if selected_sort == "year_desc" %}selected{% endif %}>Năm xuất bản mới nhất</option>
+                <option value="available_desc" {% if selected_sort == "available_desc" %}selected{% endif %}>Còn sẵn nhiều nhất</option>
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4 d-flex gap-2">
+            <button type="submit" class="btn-lib btn-lib-primary btn-lib-sm flex-grow-1">Áp dụng</button>
+            {% if has_filters or selected_sort != "featured" %}
+            <a href="{% url 'book_list' %}" class="btn-lib btn-lib-secondary btn-lib-sm">Đặt lại</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-2" style="border-top: 1px dashed var(--border-subtle);">
+        <div class="form-check m-0">
+            <input class="form-check-input" type="checkbox" name="available" value="1" id="onlyAvail" {% if only_available %}checked{% endif %} onchange="this.form.submit()">
+            <label class="form-check-label small" for="onlyAvail">Chỉ hiển thị đầu sách còn bản sao sẵn sàng cho mượn</label>
+        </div>
+        <div class="small text-muted tabular-nums">
+            Tìm thấy <strong>{{ page_obj.paginator.count|intdot }}</strong> đầu sách
+        </div>
+    </div>
+</form>
+
+<!-- Table Ledger View -->
+<section class="surface-card" id="booksTableView">
+    <div class="ledger-table-wrap">
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th>ISBN</th>
+                    <th>Nhan đề &amp; Tác giả</th>
+                    <th>Thể loại</th>
+                    <th class="col-num">Năm</th>
+                    <th>Vị trí kệ</th>
+                    <th class="col-center">Bản sao có sẵn</th>
+                    <th class="col-actions"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for book in page_obj %}
+                <tr>
+                    <td><span class="mono-tag">{{ book.isbn }}</span></td>
+                    <td>
+                        <a href="{% url 'book_detail' book.pk %}" class="cell-title">{{ book.tieu_de }}</a>
+                        <span class="cell-sub">{{ book.tac_gia }} • {{ book.nha_xuat_ban.ten_nxb }}</span>
+                    </td>
+                    <td>{{ book.the_loai.ten_the_loai }}</td>
+                    <td class="col-num">{{ book.nam_xuat_ban }}</td>
+                    <td><span class="shelf-tag">{{ book.ke_sach }}</span></td>
+                    <td class="col-center">
+                        {% if book.ban_co_san > 0 %}
+                        <span class="status-pill tone-success tabular-nums">{{ book.ban_co_san }} / {{ book.tong_ban_sao }} có sẵn</span>
+                        {% elif book.tong_ban_sao > 0 %}
+                        <span class="status-pill tone-warning tabular-nums">0 / {{ book.tong_ban_sao }} đang mượn</span>
+                        {% else %}
+                        <span class="status-pill tone-neutral tabular-nums">Chưa có bản sao</span>
+                        {% endif %}
+                    </td>
+                    <td class="col-actions">
+                        <a href="{% url 'book_detail' book.pk %}" class="btn-lib btn-lib-secondary btn-lib-xs">Chi tiết</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <div class="empty-state-title">Không tìm thấy đầu sách phù hợp</div>
+                            <div class="empty-state-desc">Hãy thử mở rộng từ khóa tìm kiếm hoặc bỏ bộ lọc thể loại/nhà xuất bản.</div>
+                            <a href="{% url 'book_list' %}" class="btn-lib btn-lib-secondary btn-lib-sm">Xem toàn bộ danh mục</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Book Cards View (Toggled via JS) -->
+<section class="book-card-grid" id="booksCardsView" hidden>
+    {% for book in page_obj %}
+    <article class="book-card {% if book.ban_co_san == 0 %}is-unavailable{% endif %}">
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <span class="mono-tag">{{ book.isbn }}</span>
+            <span class="shelf-tag">Kệ {{ book.ke_sach }}</span>
+        </div>
+        <a href="{% url 'book_detail' book.pk %}" class="book-card-title">{{ book.tieu_de }}</a>
+        <div class="book-card-meta">
+            <span>{{ book.tac_gia }}</span>
+            <span>•</span>
+            <span>{{ book.nam_xuat_ban }}</span>
+        </div>
+        <div class="small text-muted">{{ book.the_loai.ten_the_loai }} • {{ book.nha_xuat_ban.ten_nxb }}</div>
+        <div class="book-card-footer">
+            {% if book.ban_co_san > 0 %}
+            <span class="status-pill tone-success tabular-nums">{{ book.ban_co_san }} / {{ book.tong_ban_sao }} có sẵn</span>
+            {% elif book.tong_ban_sao > 0 %}
+            <span class="status-pill tone-warning tabular-nums">0 / {{ book.tong_ban_sao }} hết kệ</span>
+            {% else %}
+            <span class="status-pill tone-neutral">Chưa nhập bản sao</span>
+            {% endif %}
+            <a href="{% url 'book_detail' book.pk %}" class="btn-lib btn-lib-secondary btn-lib-xs">Chi tiết &rarr;</a>
+        </div>
+    </article>
+    {% empty %}
+    <div class="surface-card" style="grid-column: 1 / -1;">
+        <div class="empty-state">
+            <div class="empty-state-title">Không tìm thấy đầu sách phù hợp</div>
+            <a href="{% url 'book_list' %}" class="btn-lib btn-lib-secondary btn-lib-sm">Xem toàn bộ danh mục</a>
+        </div>
+    </div>
+    {% endfor %}
+</section>
+
+{% include "library/_pagination.html" with page_obj=page_obj %}
+{% endblock %}
