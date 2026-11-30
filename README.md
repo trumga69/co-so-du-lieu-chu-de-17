@@ -8,11 +8,11 @@
 Đồ án kết hợp thiết kế cơ sở dữ liệu quan hệ chuẩn 3NF/BCNF với ứng dụng web phục vụ nghiệp vụ mượn – trả sách thực tế, đồng thời tích hợp công cụ tính toán và thực nghiệm chỉ mục (B+-Tree, Composite Index, Index Tuning, `EXPLAIN`) trực tiếp trên dữ liệu thật nhằm minh họa các nguyên lý thiết kế vật lý của Chương 17.
 
 ## 3. Thành viên nhóm
-*(Chưa cung cấp — nhóm bổ sung Họ tên, MSSV và phân công trước khi nộp bài)*
-- Thành viên 1: ...
-- Thành viên 2: ...
-- Thành viên 3: ...
-
+- Thành viên 1: Lê Nguyên Bảo MSSV: N25DCAT069 (Nhóm Trưởng)
+- Thành viên 2: Nguyễn Hồng Anh MSSV: N25DCAT065
+- Thành viên 3: Nguyễn Mạnh Duy MSSV: N25DCAT074
+- Thành viên 4: Phạm Phương Huy MSSV: N25DCAT081
+ 
 ## 4. Công nghệ sử dụng
 - **Hệ quản trị CSDL chính:** MySQL 8.0 (`ENGINE=InnoDB`, `utf8mb4`), hỗ trợ chế độ dự phòng SQLite3 (`DB_ENGINE=sqlite`) khi chạy thử nhanh không cần cấu hình MySQL.
 - **Backend:** Python 3.12+ / Django 6.1, kết nối MySQL qua `PyMySQL`.
