@@ -67,7 +67,7 @@
 
 ## 9. Hướng dẫn cài đặt từ đầu
 ```powershell
-git clone <URL_REPOSITORY_CUA_BAN>
+git clone <https://github.com/trumga69/co-so-du-lieu-chu-de-17>
 cd "Cơ Sở Dữ Liệu Chủ đề 17"
 
 python -m venv .venv
